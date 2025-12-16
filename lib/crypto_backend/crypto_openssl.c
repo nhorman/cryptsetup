@@ -130,6 +130,7 @@ static void HMAC_CTX_free(HMAC_CTX *md)
 	free(md);
 }
 #else
+static OSSL_LIBRARY_TOKEN token = OSSL_LIBRARY_TOKEN_INITALIZER;
 static void openssl_backend_exit(void)
 {
 #if OPENSSL_VERSION_MAJOR >= 3
@@ -140,11 +141,13 @@ static void openssl_backend_exit(void)
 	if (ossl_ctx)
 		OSSL_LIB_CTX_free(ossl_ctx);
 
+    OPENSSL_cleanup(&token);
 	ossl_legacy = NULL;
 	ossl_default = NULL;
 	ossl_ctx = NULL;
 #endif
 }
+
 
 static int openssl_backend_init(bool fips)
 {
@@ -155,17 +158,22 @@ static int openssl_backend_init(bool fips)
 	int r;
 	bool ossl_threads = false;
 
+    OPENSSL_add_library_user(&token);
+    OPENSSL_init_crypto(OPENSSL_INIT_NO_LOAD_CONFIG, NULL);
 	/*
 	 * In FIPS mode we keep default OpenSSL context & global config
 	 */
 	if (!fips) {
 		ossl_ctx = OSSL_LIB_CTX_new();
-		if (!ossl_ctx)
+		if (!ossl_ctx) {
+            OPENSSL_cleanup(&token);
 			return -EINVAL;
+        }
 
 		ossl_default = OSSL_PROVIDER_try_load(ossl_ctx, "default", 0);
 		if (!ossl_default) {
 			OSSL_LIB_CTX_free(ossl_ctx);
+            OPENSSL_cleanup(&token);
 			return -EINVAL;
 		}
 
