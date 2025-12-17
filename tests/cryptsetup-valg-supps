@@ -12,3 +12,35 @@
    fun:init_crypto
    ...
 }
+
+{
+   reachable_in_dl_map_new_object 
+   Memcheck:Leak
+   match-leak-kinds: reachable
+   fun:malloc
+   fun:malloc
+   fun:strdup
+   fun:_dl_map_new_object
+   fun:dl_open_worker_begin
+   ...
+}
+
+{
+   reachable_in_dl_new_object
+   Memcheck:Leak
+   match-leak-kinds: reachable
+   ...
+   fun:_dl_new_object
+   fun:_dl_map_object_from_fd
+   ...
+}
+
+{
+   reachable_in_dl_check_map_versions
+   Memcheck:Leak
+   match-leak-kinds: reachable
+   ...
+   fun:_dl_check_map_versions
+   fun:dl_open_worker_begin
+   ...
+}
